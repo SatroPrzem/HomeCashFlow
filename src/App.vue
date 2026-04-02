@@ -1,85 +1,155 @@
-<script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
-</script>
-
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
-
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
+  <div class="app" id="app">
+    <header class="header">
+      <h1 class="logo">HomeCashFlow</h1>
+      <nav class="nav">
+        <RouterLink to="/">Dashboard</RouterLink>
+        <RouterLink to="/transactions">Transakcje</RouterLink>
+        <button type="button" class="theme-toggle" aria-label="Przełącz motyw" @click="toggleTheme">
+          <svg
+            v-if="theme === 'dark'"
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4" />
+            <path
+              d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+            />
+          </svg>
+          <svg
+            v-else
+            xmlns="http://www.w3.org/2000/svg"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
       </nav>
-    </div>
-  </header>
-
-  <RouterView />
+    </header>
+    <main class="main">
+      <RouterView />
+    </main>
+  </div>
 </template>
 
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
+<script setup lang="ts">
+import { onMounted, ref, watch } from 'vue'
+import { RouterLink, RouterView } from 'vue-router'
+import { THEME_KEY, type Theme } from '@apptypes/theme'
+
+const theme = ref<Theme | null>(null)
+
+const applyTheme = (theme: Theme) => {
+  document.documentElement.classList.remove('theme-light', 'theme-dark')
+  document.documentElement.classList.add(`theme-${theme}`)
 }
 
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
+const toggleTheme = () => {
+  const nextTheme: Theme = theme.value === 'dark' ? 'light' : 'dark'
+  theme.value = nextTheme
+  localStorage.setItem(THEME_KEY, nextTheme)
+  applyTheme(nextTheme)
 }
 
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
+watch(theme, (newTheme) => {
+  applyTheme(newTheme as Theme)
+})
 
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
+onMounted(() => {
+  const storedTheme = localStorage.getItem(THEME_KEY)
 
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
-}
+  if (storedTheme) {
+    theme.value = storedTheme as Theme
+    applyTheme(storedTheme as Theme)
+  } else {
+    theme.value = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+      theme.value = e.matches ? 'dark' : 'light'
+    })
+  }
+})
+</script>
 
-nav a:first-of-type {
-  border: 0;
-}
+<style scoped lang="scss">
+.app {
+  max-width: 1440px;
+  min-height: 100vh;
+  margin: 0 auto;
+  font-weight: normal;
+  display: flex;
+  flex-direction: column;
 
-@media (min-width: 1024px) {
-  header {
+  .header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--color-border);
     display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
+    align-items: center;
+    gap: 2rem;
+
+    .logo {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: var(--color-heading);
+    }
+
+    .nav {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .nav a {
+      padding: 0.5rem 1rem;
+      color: var(--color-text);
+      text-decoration: none;
+      border-radius: 4px;
+    }
+
+    .nav a:hover {
+      background: var(--color-background-mute);
+    }
+
+    .nav a.router-link-active {
+      font-weight: 600;
+      background: var(--color-background-mute);
+    }
+
+    .theme-toggle {
+      padding: 0.5rem 1rem;
+      color: var(--color-text);
+      background: transparent;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .theme-toggle:hover {
+      background: var(--color-background-mute);
+    }
   }
 
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
+  .main {
+    flex: 1;
+    padding: 1.5rem;
   }
 }
 </style>
